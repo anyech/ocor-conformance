@@ -1,0 +1,144 @@
+{
+  "schema_version": "agent-job-conformance-v0.phase0",
+  "vectors": [
+    {
+      "id": "same-key-same-request",
+      "demonstrates": ["I1"],
+      "actions": [
+        {"op": "submit", "key": "k1", "request": {"operation": "echo", "input": {"value": 1}}},
+        {"op": "submit", "key": "k1", "request": {"operation": "echo", "input": {"value": 1}}}
+      ],
+      "expect": {"adapter_start_count": 0, "same_job": true, "final_state": "accepted"}
+    },
+    {
+      "id": "same-key-different-request-conflict",
+      "demonstrates": ["I1", "I2"],
+      "actions": [
+        {"op": "submit", "key": "k2", "request": {"operation": "echo", "input": {"value": 1}}},
+        {"op": "submit", "key": "k2", "request": {"operation": "echo", "input": {"value": 2}}}
+      ],
+      "expect": {"error": "idempotency_conflict", "adapter_start_count": 0, "final_state": "accepted"}
+    },
+    {
+      "id": "lease-expiry-before-boundary",
+      "demonstrates": ["I3", "I4"],
+      "actions": [
+        {"op": "submit", "key": "k3", "request": {"operation": "echo", "input": {"value": 3}}},
+        {"op": "lease", "adapter": "toy/0.1", "lease": "l3"},
+        {"op": "lease_expired", "attempt_id": "attempt-001"},
+        {"op": "lease", "adapter": "toy/0.1", "lease": "l3b"}
+      ],
+      "expect": {"adapter_start_count": 0, "final_state": "leased", "new_attempt_allowed": true}
+    },
+    {
+      "id": "transport-loss-after-boundary",
+      "demonstrates": ["I3", "I4", "I7"],
+      "actions": [
+        {"op": "submit", "key": "k4", "request": {"operation": "hold", "input": {}}},
+        {"op": "lease", "adapter": "toy/0.1", "lease": "l4"},
+        {"op": "execution_started"},
+        {"op": "transport_lost", "attempt_id": "attempt-001"},
+        {"op": "retry"}
+      ],
+      "expect": {"adapter_start_count": 1, "final_state": "outcome_unknown", "retry_error": "retry_forbidden_outcome_unknown"}
+    },
+    {
+      "id": "completion-wins-before-cancel-ack",
+      "demonstrates": ["I5", "I6"],
+      "actions": [
+        {"op": "submit", "key": "k5", "request": {"operation": "echo", "input": {"value": 5}}},
+        {"op": "lease", "adapter": "toy/0.1", "lease": "l5"},
+        {"op": "execution_started"},
+        {"op": "cancel_requested"},
+        {"op": "complete", "attempt_id": "attempt-001", "result": {"value": 5}},
+        {"op": "cancel_ack", "attempt_id": "attempt-001"}
+      ],
+      "expect": {"final_state": "succeeded", "late_event": "cancel_ack_quarantined"}
+    },
+    {
+      "id": "cancel-ack-wins-before-completion",
+      "demonstrates": ["I5", "I6"],
+      "actions": [
+        {"op": "submit", "key": "k6", "request": {"operation": "hold", "input": {}}},
+        {"op": "lease", "adapter": "toy/0.1", "lease": "l6"},
+        {"op": "execution_started"},
+        {"op": "cancel_requested"},
+        {"op": "cancel_ack", "attempt_id": "attempt-001"},
+        {"op": "complete", "attempt_id": "attempt-001", "result": {"value": 6}}
+      ],
+      "expect": {"final_state": "cancelled", "late_event": "result_quarantined"}
+    },
+    {
+      "id": "expiry-before-execution",
+      "demonstrates": ["I4"],
+      "actions": [
+        {"op": "submit", "key": "k7", "request": {"operation": "echo", "input": {"value": 7}}},
+        {"op": "request_expired"}
+      ],
+      "expect": {"adapter_start_count": 0, "final_state": "expired"}
+    },
+    {
+      "id": "expiry-after-execution",
+      "demonstrates": ["I4", "I7"],
+      "actions": [
+        {"op": "submit", "key": "k8", "request": {"operation": "hold", "input": {}}},
+        {"op": "lease", "adapter": "toy/0.1", "lease": "l8"},
+        {"op": "execution_started"},
+        {"op": "request_expired"}
+      ],
+      "expect": {"adapter_start_count": 1, "final_state": "outcome_unknown"}
+    },
+    {
+      "id": "scoped-facts-only",
+      "demonstrates": ["I8"],
+      "actions": [
+        {"op": "submit", "key": "k9", "request": {"operation": "echo", "input": {"value": 9}}},
+        {"op": "lease", "adapter": "toy/0.1", "lease": "l9"},
+        {"op": "execution_started"},
+        {"op": "record_fact", "fact": {"name": "runtime.os_family", "scope": "sandbox", "value": "synthetic-os", "producer": "toy/0.1", "observed_at": "2026-01-01T00:00:00Z", "method": "runtime-api", "attempt_id": "attempt-001"}},
+        {"op": "record_fact", "fact": {"name": "runtime.os_family", "scope": "host", "value": "bad", "producer": "toy/0.1", "observed_at": "2026-01-01T00:00:01Z", "method": "guess", "attempt_id": "attempt-001"}}
+      ],
+      "expect": {"accepted_fact_count": 1, "fact_error": "fact_scope_invalid", "final_state": "running"}
+    },
+    {
+      "id": "cleanup-tombstone-replay",
+      "demonstrates": ["I6", "I10"],
+      "actions": [
+        {"op": "submit", "key": "k10", "request": {"operation": "echo", "input": {"value": 10}}},
+        {"op": "lease", "adapter": "toy/0.1", "lease": "l10"},
+        {"op": "execution_started"},
+        {"op": "complete", "attempt_id": "attempt-001", "result": {"value": 10}},
+        {"op": "cleanup"},
+        {"op": "submit", "key": "k10", "request": {"operation": "echo", "input": {"value": 10}}},
+        {"op": "submit", "key": "k10", "request": {"operation": "echo", "input": {"value": 11}}}
+      ],
+      "expect": {"final_state": "succeeded", "retention": "tombstoned", "same_job": true, "error": "idempotency_conflict", "bodies_removed": true}
+    },
+    {
+      "id": "stale-attempt-terminal-evidence",
+      "demonstrates": ["I3", "I6"],
+      "actions": [
+        {"op": "submit", "key": "k11", "request": {"operation": "hold", "input": {}}},
+        {"op": "lease", "adapter": "toy/0.1", "lease": "l11a"},
+        {"op": "lease_expired", "attempt_id": "attempt-001"},
+        {"op": "lease", "adapter": "toy/0.1", "lease": "l11b"},
+        {"op": "execution_started"},
+        {"op": "complete", "attempt_id": "attempt-001", "result": {"value": "stale"}}
+      ],
+      "expect": {"adapter_start_count": 1, "final_state": "running", "late_event": "completion_evidence_stale_attempt_quarantined"}
+    },
+    {
+      "id": "stale-attempt-fact",
+      "demonstrates": ["I3", "I8"],
+      "actions": [
+        {"op": "submit", "key": "k12", "request": {"operation": "hold", "input": {}}},
+        {"op": "lease", "adapter": "toy/0.1", "lease": "l12a"},
+        {"op": "lease_expired", "attempt_id": "attempt-001"},
+        {"op": "lease", "adapter": "toy/0.1", "lease": "l12b"},
+        {"op": "execution_started"},
+        {"op": "record_fact", "fact": {"name": "runtime.os_family", "scope": "sandbox", "value": "stale-os", "producer": "toy/0.1", "observed_at": "2026-01-01T00:00:00Z", "method": "runtime-api", "attempt_id": "attempt-001"}}
+      ],
+      "expect": {"accepted_fact_count": 0, "fact_error": "fact_attempt_stale", "final_state": "running"}
+    }
+  ]
+}

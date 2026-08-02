@@ -1,0 +1,7 @@
+include README.md
+include CONTRIBUTING.md
+include SECURITY.md
+include LICENSE
+recursive-include spec *.md *.json
+recursive-include examples *.py
+recursive-include tests *.py *.json

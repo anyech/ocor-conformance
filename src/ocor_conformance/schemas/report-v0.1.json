@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ocor:report:0.1",
+  "title": "OCOR conformance report v0.1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "protocol_version",
+    "adapter_command",
+    "pass",
+    "command_coverage",
+    "flows",
+    "diagnostics"
+  ],
+  "properties": {
+    "schema_version": {"const": "ocor-conformance-report.v0.1"},
+    "protocol_version": {"const": "0.1"},
+    "adapter_command": {"type": "array", "items": {"type": "string"}},
+    "pass": {"type": "boolean"},
+    "command_coverage": {
+      "type": "object",
+      "required": ["required", "observed", "missing", "complete", "scope"]
+    },
+    "flows": {"type": "array"},
+    "diagnostics": {"type": "array"}
+  }
+}

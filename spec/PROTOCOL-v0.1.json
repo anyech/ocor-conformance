@@ -1,0 +1,79 @@
+{
+  "schema_version": "ocor-adapter-protocol.v0.1",
+  "status": "ratified-local-alpha",
+  "transport": "one JSON request line followed by one JSON response line",
+  "request_envelope": {
+    "required": ["id", "protocol_version", "command", "payload"],
+    "protocol_version": "0.1",
+    "commands": ["describe", "start", "poll", "cancel", "cleanup"]
+  },
+  "response_envelope": {
+    "success": {"required": ["id", "ok", "result"], "ok": true},
+    "failure": {"required": ["id", "ok", "error"], "ok": false},
+    "id_rule": "response id equals request id"
+  },
+  "attempt_binding": {
+    "required": [
+      "request_digest",
+      "attempt_id",
+      "lease_id",
+      "capability_snapshot_digest",
+      "limits"
+    ],
+    "conformance_extension": "conformance_scenario",
+    "active_attempt_rule": "only evidence naming the active attempt may mutate lifecycle state"
+  },
+  "commands": {
+    "describe": {
+      "request_payload_required": [],
+      "response_required": ["protocol_version", "adapter", "version", "capabilities"],
+      "capabilities_required": ["commands", "conformance_scenarios"]
+    },
+    "start": {
+      "request_payload_required": ["attempt"],
+      "response_required": ["status", "execution_started"],
+      "statuses": ["accepted", "rejected"],
+      "rule": "execution_started true requires the matching attempt_id"
+    },
+    "poll": {
+      "request_payload_required": ["attempt_id"],
+      "response_required": ["status", "facts"],
+      "statuses": ["running", "succeeded", "failed", "cancelled", "unknown"],
+      "terminal_rule": "succeeded, failed, and cancelled require attempt_id",
+      "success_rule": "succeeded requires an object result",
+      "failure_rule": "failed requires a typed error object"
+    },
+    "cancel": {
+      "request_payload_required": ["attempt_id"],
+      "response_required": ["status"],
+      "statuses": ["accepted", "already-terminal", "unsupported"],
+      "ack_rule": "accepted requires the matching attempt_id"
+    },
+    "cleanup": {
+      "request_payload_required": ["attempt_id"],
+      "response_required": ["status"],
+      "statuses": ["cleaned", "already-clean", "unknown"]
+    }
+  },
+  "facts": {
+    "required": ["name", "scope", "value", "producer", "observed_at", "method"],
+    "scopes": ["controller", "executor", "sandbox"],
+    "attempt_rule": "executor and sandbox facts require the active attempt_id"
+  },
+  "typed_errors": {
+    "required": ["category", "code"],
+    "categories": ["protocol", "transport", "operation"],
+    "stderr_excerpt": "optional, redacted, maximum 160 characters"
+  },
+  "conformance_scenarios": {
+    "success_fact": "poll returns success and one active-attempt sandbox fact",
+    "typed_failure": "poll returns a typed operation failure",
+    "cancel_late_success": "cancel acknowledges, then poll returns late success",
+    "deferred_success": "start accepts without crossing execution boundary; later poll returns success",
+    "reconcile_success": "after controller records transport loss, poll returns active-attempt success"
+  },
+  "coverage": {
+    "scope": "per adapter across the four causal flows",
+    "negative_smoke": "terminal poll evidence without attempt_id must produce nonzero CLI exit and an actionable diagnostic"
+  }
+}

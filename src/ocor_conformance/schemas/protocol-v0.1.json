@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ocor:protocol:0.1",
+  "title": "OCOR JSON-lines request envelope v0.1",
+  "type": "object",
+  "required": ["id", "protocol_version", "command", "payload"],
+  "properties": {
+    "id": {"type": "integer", "minimum": 1},
+    "protocol_version": {"const": "0.1"},
+    "command": {
+      "enum": ["describe", "start", "poll", "cancel", "cleanup"]
+    },
+    "payload": {"type": "object"}
+  },
+  "additionalProperties": false
+}
