@@ -2,6 +2,10 @@
 
 **Test the lifecycle seam between an agent/controller and the system that actually runs its jobs.**
 
+**OCOR originally stood for OpenClaw Offload Runner.** The name records the
+project's origin; this repository is the extracted, platform-neutral contract
+and verifier, with no OpenClaw or Kubernetes runtime dependency.
+
 An agent can hand work to a process, queue, workflow engine, or cluster and then
 lose the causal story: a cancelled job reports success late, an old attempt
 overwrites a retry, or an executor result arrives without enough identity to be
@@ -96,6 +100,18 @@ value: [Frameworks and packages](docs/frameworks-and-packages.md).
 OCOR originated as the **OpenClaw Offload Runner**. This public repository is a
 deliberately narrower extraction: the platform-neutral contract and conformance
 tool only. OpenClaw and Kubernetes are consumers, not core dependencies.
+
+The two public repositories are complementary, not replacements:
+
+- **This repository, `ocor-conformance`,** owns the neutral contract, schemas,
+  vectors, reference adapter, and black-box verifier.
+- **[`anyech/openclaw-ocor`](https://github.com/anyech/openclaw-ocor)** is the
+  flagship native OpenClaw plugin and Kubernetes Job implementation. It consumes
+  this contract and runs this repository's suite in CI.
+
+Choose `openclaw-ocor` when you want the ready-to-run OpenClaw→Kubernetes
+product. Choose `ocor-conformance` when you are authoring or checking an adapter
+for any controller/executor pair.
 
 The flagship story is:
 
