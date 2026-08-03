@@ -1,4 +1,4 @@
-"""Dependency-free Phase 0 lifecycle harness and deterministic toy adapter.
+"""Dependency-free lifecycle harness and deterministic reference adapter.
 
 The adapter is an in-memory callable boundary.  It never launches a process or
 performs I/O.  The lifecycle harness owns state, event ordering, and terminal

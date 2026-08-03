@@ -3,5 +3,6 @@ include CONTRIBUTING.md
 include SECURITY.md
 include LICENSE
 recursive-include spec *.md *.json
-recursive-include examples *.py
+recursive-include docs *.md
+recursive-include examples *.py *.md
 recursive-include tests *.py *.json

@@ -4,11 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ocor-conformance"
-version = "0.1.0a0"
-description = "Agent-job adapter contract and black-box conformance CLI"
+version = "0.1.1a0"
+description = "Black-box conformance tests for agent-to-executor job adapters"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
+keywords = ["agent", "adapter", "conformance", "job", "lifecycle", "kubernetes"]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 classifiers = [
@@ -26,6 +27,7 @@ ocor-reference-adapter = "ocor_conformance.reference_adapter:main"
 [project.urls]
 Repository = "https://github.com/anyech/ocor-conformance"
 Issues = "https://github.com/anyech/ocor-conformance/issues"
+Documentation = "https://github.com/anyech/ocor-conformance#readme"
 
 [tool.setuptools.packages.find]
 where = ["src"]
